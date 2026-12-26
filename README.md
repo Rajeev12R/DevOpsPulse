@@ -241,10 +241,21 @@ The seed script registers 3 services pointing to deterministic test endpoints (`
 
 ## 17. Screenshots Section
 
-> Add screenshots of the running application here after capturing them from `http://localhost:5173`:
-> - Operations Overview Dashboard (KPIs, Uptime & Latency Recharts, Worker Heartbeat)
-> - Service Details & Paginated Check History
-> - Incident Details & Activity Timeline
+Live Deployment:
+- **Frontend:** https://dev-ops-pulse-vb3r.vercel.app/
+- **Backend API:** https://dev-ops-pulse.vercel.app/
+
+### Public Landing Page (`/`)
+![DevOpsPulse Landing Page](docs/screenshots/landing.png)
+
+### Operations Overview Dashboard (`/dashboard`)
+![DevOpsPulse Operations Dashboard](docs/screenshots/dashboard.png)
+
+### Monitored Services (`/services`)
+![DevOpsPulse Services](docs/screenshots/services.png)
+
+### Incident Management (`/incidents`)
+![DevOpsPulse Incidents](docs/screenshots/incidents.png)
 
 ## 18. Known Limitations
 
