@@ -254,6 +254,9 @@ Live Deployment:
 ### Monitored Services (`/services`)
 ![DevOpsPulse Services](docs/screenshots/services.png)
 
+### Service Details & Check History (`/services/:id`)
+![DevOpsPulse Service Details](docs/screenshots/service-details.png)
+
 ### Incident Management (`/incidents`)
 ![DevOpsPulse Incidents](docs/screenshots/incidents.png)
 
