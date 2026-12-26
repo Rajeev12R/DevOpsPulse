@@ -62,6 +62,11 @@ beforeAll(async () => {
       }
       return;
     }
+    if (req.url === '/redirect-local') {
+      res.writeHead(302, { Location: 'http://169.254.169.254/latest/meta-data/' });
+      res.end();
+      return;
+    }
     res.writeHead(404);
     res.end('not found');
   });
@@ -169,6 +174,34 @@ describe('Service Validation & SSRF Protection', () => {
 
     await expect(
       validateSafeUrl('ftp://example.com/file', { resolveDns: false, allowLocalhost: false })
+    ).rejects.toThrow();
+
+    await expect(
+      validateSafeUrl('http://[::ffff:7f00:1]/', { resolveDns: false, allowLocalhost: false })
+    ).rejects.toThrow();
+
+    await expect(
+      validateSafeUrl('http://[::ffff:127.0.0.1]/', { resolveDns: false, allowLocalhost: false })
+    ).rejects.toThrow();
+
+    await expect(
+      validateSafeUrl('http://[::127.0.0.1]/', { resolveDns: false, allowLocalhost: false })
+    ).rejects.toThrow();
+
+    await expect(
+      validateSafeUrl('http://[0:0:0:0:0:0:0:1]/', { resolveDns: false, allowLocalhost: false })
+    ).rejects.toThrow();
+
+    await expect(
+      validateSafeUrl('http://[64:ff9b::7f00:1]/', { resolveDns: false, allowLocalhost: false })
+    ).rejects.toThrow();
+
+    await expect(
+      validateSafeUrl('http://[2002:7f00:1::]/', { resolveDns: false, allowLocalhost: false })
+    ).rejects.toThrow();
+
+    await expect(
+      validateSafeUrl('http://[2001:db8::1]/', { resolveDns: false, allowLocalhost: false })
     ).rejects.toThrow();
   });
 
@@ -468,5 +501,24 @@ describe('Metrics & Analytics Calculations', () => {
       .set('Authorization', `Bearer ${alice.token}`);
     expect(page3.status).toBe(200);
     expect(page3.body.data.checks).toHaveLength(5);
+  });
+
+  it('re-claims expired worker locks and blocks HTTP 302 redirects', async () => {
+    const alice = await registerUser();
+    const expiredSvc = await Service.create({
+      owner: alice.user._id,
+      name: 'Expired Lock Redirect Svc',
+      url: `${targetBaseUrl}/redirect-local`,
+      isChecking: true,
+      lockExpiresAt: new Date(Date.now() - 5000),
+      nextCheckAt: new Date(Date.now() - 5000),
+    });
+
+    const summary = await runMonitoringCycle();
+    expect(summary.executed).toBe(1);
+
+    const check = await CheckResult.findOne({ service: expiredSvc._id });
+    expect(check.outcome).toBe('failure');
+    expect(check.errorMessage).toContain('redirect');
   });
 });

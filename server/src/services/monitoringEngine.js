@@ -49,6 +49,7 @@ export async function acquireDueServices(maxBatchSize = 20) {
 export async function processServiceCheck(service, executor = executeHttpHealthCheck) {
   const now = new Date();
 
+  let lockReleased = false;
   try {
     const result = await executor(service);
     const previousStatus = service.status;
@@ -107,6 +108,7 @@ export async function processServiceCheck(service, executor = executeHttpHealthC
     service.isChecking = false;
     service.lockExpiresAt = null;
     await service.save();
+    lockReleased = true;
 
     const checkRecord = await CheckResult.create({
       service: service._id,
@@ -122,19 +124,19 @@ export async function processServiceCheck(service, executor = executeHttpHealthC
     });
 
     return { service, checkRecord, result };
-  } catch (err) {
-    // Always release lock on unexpected errors so service is not permanently stuck
-    await Service.updateOne(
-      { _id: service._id },
-      {
-        $set: {
-          isChecking: false,
-          lockExpiresAt: null,
-          nextCheckAt: new Date(Date.now() + service.intervalSeconds * 1000),
-        },
-      }
-    );
-    throw err;
+  } finally {
+    if (!lockReleased) {
+      await Service.updateOne(
+        { _id: service._id },
+        {
+          $set: {
+            isChecking: false,
+            lockExpiresAt: null,
+            nextCheckAt: new Date(Date.now() + service.intervalSeconds * 1000),
+          },
+        }
+      );
+    }
   }
 }
 
@@ -159,7 +161,8 @@ export async function runMonitoringCycle({
       const idx = cursor;
       cursor += 1;
       const service = dueServices[idx];
-      try {
+      let lockReleased = false;
+  try {
         await processServiceCheck(service, executor);
         executed += 1;
       } catch (err) {

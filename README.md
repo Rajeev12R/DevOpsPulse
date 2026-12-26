@@ -281,21 +281,21 @@ Live Deployment:
 
 ---
 
-## AI-Assisted Development Log
+## AI-Assisted Development Log (Code0 VS Code Extension)
 
-1. **Database Schema & SSRF Guard Design:**
-   - *Prompt/Goal:* Design Mongoose schemas with UTC timestamps, TTL check retention, duplicate incident prevention, and SSRF URL validation.
-   - *Implemented:* Created `Service`, `CheckResult`, `Incident`, `Notification`, `User`, and `WorkerHeartbeat` models plus `server/src/utils/ssrfGuard.js`.
-   - *Verified:* Verified via Vitest unit/integration tests that private IPv4/IPv6 ranges, cloud metadata (`169.254.169.254`), and `ftp://` schemes are rejected.
-2. **Monitoring Engine & Dynamic Environment Fix:**
-   - *Prompt/Goal:* Implement atomic service locking, high-resolution timing, and threshold-based incident transitions.
-   - *Implemented:* Built `monitoringEngine.js`, `healthCheckExecutor.js`, and `incidentService.js`. Initial test run surfaced 4 failures because `env.allowLocalhostMonitoring` was evaluated at ESM import time before test setup mutated `process.env`; refactored `env.js` to use a dynamic getter.
-   - *Verified:* Re-ran `npm test` in `server/` — all 10 integration tests passed.
-3. **MongoDB Aggregation Analytics:**
-   - *Prompt/Goal:* Compute check-based uptime %, P95 latency, MTTR, MTTA, downtime, and time-series buckets from persisted records.
-   - *Implemented:* `server/src/services/metricsService.js` using `$match`, `$sort`, `$group`, and `$dateToString`.
-   - *Verified:* Tested against seeded 20-check and 2-incident fixtures in `apiAndMonitoring.test.js` (90% uptime, 190ms P95, 15m MTTR, 7.5m MTTA).
-4. **Dark-First React Dashboard & Production Build:**
-   - *Prompt/Goal:* Build all 10 required frontend pages with Recharts visualizations, form validation, confirmation dialogs, and toast notifications.
-   - *Implemented:* Built `client/src/pages/*`, `layouts/DashboardLayout.jsx`, and `services/api.js`.
-   - *Verified:* Ran `npm run build` (built in 371ms, 0 errors) and `npm run lint` (`oxlint`, 0 errors).
+1. **SSRF Guard Security Audit (`Code0`):**
+   - *Prompt/Goal:* Review `server/src/utils/ssrfGuard.js` for edge cases in IPv4/IPv6 CIDR blocking, DNS rebinding, and redirect handling.
+   - *Code0 Findings:* Confirmed `maxRedirects: 0` in `executeHttpHealthCheck` blocks 3xx redirects and `validateSafeUrl` catches DNS rebinding between ticks, but identified IPv6-mapped/embedded-IPv4 notations (`::ffff:7f00:1`, `::127.0.0.1`, `0:0:0:0:0:0:0:1`, `64:ff9b::7f00:1`, `2002:7f00:1::`, `2001:db8::1`) that could bypass string-prefix checks.
+   - *Verified & Outcome:* Expanded `isPrivateOrReservedIp` in `ssrfGuard.js` with full 8-group IPv6 normalization (`expandIpv6ToGroups`) covering IPv4-mapped, IPv4-compatible, NAT64, 6to4, and documentation prefixes, and added Vitest assertions for each bypass vector.
+2. **Concurrency & Worker Lock Verification (`Code0`):**
+   - *Prompt/Goal:* Analyze how `acquireDueServices` in `server/src/services/monitoringEngine.js` prevents overlapping checks and whether `lockExpiresAt` recovers from a crashed worker.
+   - *Code0 Findings:* Confirmed atomic `findOneAndUpdate` with `{ $or: [{ isChecking: false }, { lockExpiresAt: { $lte: now } }] }` prevents overlapping checks and recovers within 45s after a crash; noted lock release used `try/catch` rather than `finally`.
+   - *Verified & Outcome:* Refactored `processServiceCheck` to release locks in a `finally` block and added a test verifying expired-lock re-claiming and 302 redirect blocking.
+3. **MongoDB Aggregation Analytics & Test Coverage (`Code0`):**
+   - *Prompt/Goal:* Review `computePercentile` and `aggregateCheckStats` in `server/src/services/metricsService.js` and suggest missing edge-case tests in `server/tests/apiAndMonitoring.test.js`.
+   - *Code0 Findings:* Verified nearest-rank P95 formula (`Math.ceil((percentile/100) * n) - 1`), null-safe empty-check handling, and suggested additional edge-case tests for expired locks, 302 redirects, and IPv6 SSRF notations.
+   - *Verified & Outcome:* Added the suggested edge-case tests and ran `cd server && npm test` (11/11 integration tests passing).
+4. **Dark-First React Dashboard & Vercel Deployment:**
+   - *Prompt/Goal:* Build the 10-page SaaS UI, public landing page, and deploy both frontend and serverless backend to Vercel.
+   - *Implemented:* Built `client/src/pages/*`, `server/api/index.js`, and normalized CORS origins in `server/src/app.js`.
+   - *Verified:* Verified `cd client && npm run build && npm run lint` (0 errors) and captured live screenshots from `https://dev-ops-pulse-vb3r.vercel.app/`.
