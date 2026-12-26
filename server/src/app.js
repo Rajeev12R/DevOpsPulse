@@ -22,6 +22,7 @@ export function createApp() {
     ...configuredOrigins,
     'http://localhost:5173',
     'http://127.0.0.1:5173',
+    'https://dev-ops-pulse-vb3r.vercel.app',
   ]);
 
   app.use(helmet());
