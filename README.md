@@ -260,6 +260,12 @@ Live Deployment:
 ### Incident Management (`/incidents`)
 ![DevOpsPulse Incidents](docs/screenshots/incidents.png)
 
+### Incident Details & Lifecycle Timeline (`/incidents/:id`)
+![DevOpsPulse Incident Details](docs/screenshots/incident-details.png)
+
+### In-App Notifications (`/notifications`)
+![DevOpsPulse Notifications](docs/screenshots/notifications.png)
+
 ## 18. Known Limitations
 
 - Single-region monitoring: Checks originate from the worker host rather than distributed geographic probes.
