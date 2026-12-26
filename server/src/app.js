@@ -14,10 +14,27 @@ import testTargetRoutes from './routes/testTargetRoutes.js';
 export function createApp() {
   const app = express();
 
+  const configuredOrigins = env.clientOrigin
+    .split(',')
+    .map((s) => s.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  const allowedOrigins = new Set([
+    ...configuredOrigins,
+    'http://localhost:5173',
+    'http://127.0.0.1:5173',
+  ]);
+
   app.use(helmet());
   app.use(
     cors({
-      origin: env.clientOrigin.split(',').map((s) => s.trim()),
+      origin: (origin, callback) => {
+        if (!origin) return callback(null, true);
+        const normalized = origin.replace(/\/+$/, '');
+        if (allowedOrigins.has(normalized)) {
+          return callback(null, true);
+        }
+        return callback(new Error(`Origin ${origin} not allowed by CORS`));
+      },
       credentials: true,
     })
   );
